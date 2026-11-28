@@ -123,9 +123,19 @@ list(FILTER amp_runtime_sources EXCLUDE REGEX "amp_main\\.cpp$")
 
 add_executable(amp-headless runtime/amp_main.cpp ${amp_runtime_sources})
 # zlib: the menus' scenes recompressed (runtime/amp_menu_files.cpp).
-find_package(ZLIB REQUIRED)
-target_link_libraries(amp-headless PRIVATE amp_game bozo_host ZLIB::ZLIB)
-target_include_directories(amp-headless PRIVATE ${CMAKE_SOURCE_DIR}/runtime ${amp_audio_gen})
+# Linked by name, its header from the compiler's own include folder: find_package(ZLIB) named that folder with
+# -isystem when the compiler's path is an alias (the release's build through a junction, tools/amp_build.py), and
+# <cstdlib>'s #include_next <stdlib.h> then failed.
+set(amp_zlib z)
+target_link_libraries(amp-headless PRIVATE amp_game bozo_host ${amp_zlib})
+# The port's IPU decoder (runtime/amp_ipu.cpp: the menus' monitors) uses FFmpeg's headers too: the release's build
+# names the kit's FFmpeg (BOZO_FFMPEG_ROOT, which BozoEngine adds to its own library only); a developer's comes from
+# the toolchain's own include folder.
+set(amp_ffmpeg_include)
+if(BOZO_FFMPEG_ROOT)
+  set(amp_ffmpeg_include ${BOZO_FFMPEG_ROOT}/include)
+endif()
+target_include_directories(amp-headless PRIVATE ${CMAKE_SOURCE_DIR}/runtime ${amp_audio_gen} ${amp_ffmpeg_include})
 add_dependencies(amp-headless amp_native_audio)
 target_compile_definitions(amp-headless PRIVATE AMP_DEFAULT_ELF="${amp_image}" AMP_DEFAULT_ISO="${AMP_ISO}"
                                                   AMP_SYMBOL_MAP="${amp_symbols}")
@@ -136,8 +146,8 @@ endif()
 # The game in a window (SDL3, OpenGL 3.3): the same port, the PC's pads and sound.
 if(AMP_WINDOW)
   add_executable(amplitude runtime/amp_main.cpp runtime/app/amp_settings_ui.cpp ${amp_runtime_sources})
-  target_link_libraries(amplitude PRIVATE amp_game bozo_host bozo_app ZLIB::ZLIB)
-  target_include_directories(amplitude PRIVATE ${CMAKE_SOURCE_DIR}/runtime ${amp_audio_gen})
+  target_link_libraries(amplitude PRIVATE amp_game bozo_host bozo_app ${amp_zlib})
+  target_include_directories(amplitude PRIVATE ${CMAKE_SOURCE_DIR}/runtime ${amp_audio_gen} ${amp_ffmpeg_include})
   add_dependencies(amplitude amp_native_audio)
   target_compile_definitions(amplitude PRIVATE AMP_WITH_WINDOW AMP_DEFAULT_ELF="${amp_image}"
                                                AMP_DEFAULT_ISO="${AMP_ISO}" AMP_SYMBOL_MAP="${amp_symbols}")

@@ -505,6 +505,15 @@ class Release:
         for name, info in m['deps'].items():
             if not re.search(r"'name': '%s',[^}]*'sha256': '%s'" % (re.escape(name), re.escape(info['sha256'])), text):
                 wrong.append('%s %s' % (name, info['version']))
+        # FFmpeg's decoders and parsers as this commit configures them: the intro movie (mpeg2video) and the menus'
+        # monitors (ipu). A kit made before the IPU decoder was added built the game without its monitors.
+        for flag in re.findall(r"'(--enable-(?:decoder|parser)=[^']+)'", text):
+            if flag not in m['ffmpeg'].get('configure', []):
+                wrong.append('ffmpeg configured without %s' % flag)
+        # What the game's build needs from the toolchain besides the compiler: zlib (the menus' scenes).
+        for rel in ('ucrt64/include/zlib.h', 'ucrt64/lib/libz.a'):
+            if not os.path.isfile(os.path.join(self.kit, rel)):
+                wrong.append('no %s' % rel)
         # The toolchain's MSYS2 packages: the versions tools/build_kit_packages.json pins at this commit.
         pins_path = os.path.join(self.source, 'tools', 'build_kit_packages.json')
         if os.path.isfile(pins_path):
