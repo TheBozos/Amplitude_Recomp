@@ -79,6 +79,26 @@ int main(int argc, char **argv)
     options.iso = AMP_DEFAULT_ISO;
     // SCUS_972.58 is stripped: the symbol map (recomp/amp_symbols.txt) names the functions the engine answers.
     options.symbolMap = AMP_SYMBOL_MAP;
+#ifdef AMP_WITH_WINDOW
+    // A game folder staged by tools/amp_build.py (the release's launcher builds it on the player's machine) holds what
+    // the build's absolute paths name in a developer's tree: the prepared ELF (amp.elf), the symbol map
+    // (amp_symbols.txt) and the disc image (disc.iso) beside the executable. Each is taken from there, so the folder can
+    // be moved; --elf, --iso and --symbols still come first. Only a folder the stage step made (it writes
+    // amp_build.json): a developer's build folder is left as it is.
+    {
+        const std::filesystem::path here = bozo::app::executableDirectory();
+        std::error_code ec;
+        if (!here.empty() && std::filesystem::exists(here / "amp_build.json", ec))
+        {
+            if (std::filesystem::exists(here / "amp.elf", ec))
+                options.elf = (here / "amp.elf").string();
+            if (std::filesystem::exists(here / "disc.iso", ec))
+                options.iso = (here / "disc.iso").string();
+            if (std::filesystem::exists(here / "amp_symbols.txt", ec))
+                options.symbolMap = (here / "amp_symbols.txt").string();
+        }
+    }
+#endif
     // The boot waits for the IOP sound modules' RPC servers before any frame ends: they advance while it waits.
     options.advanceLibrariesWhileStalled = true;
     options.frames = window ? 0 : 600;

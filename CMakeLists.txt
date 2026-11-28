@@ -16,6 +16,7 @@ set(AMP_GAME_DIR "${CMAKE_SOURCE_DIR}/game" CACHE PATH "User-owned extracted dis
 set(AMP_ISO "${CMAKE_SOURCE_DIR}/Amplitude (USA).iso" CACHE FILEPATH "User-owned NTSC-U disc image")
 set(BOZO_ENGINE_DIR "${CMAKE_SOURCE_DIR}/BozoEngine" CACHE PATH "Pinned native engine source")
 option(AMP_WINDOW "Build the SDL3 native game window (amplitude) next to amp-headless" ON)
+option(AMP_GUI_SUBSYSTEM "amplitude.exe without a console window (the release's build, tools/amp_build.py)" OFF)
 set(BOZO_APP ${AMP_WINDOW} CACHE BOOL "" FORCE)
 set(BOZO_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(BOZO_REQUIRE_FFMPEG OFF CACHE BOOL "The movies need native decoding (not wired up yet)")
@@ -147,6 +148,10 @@ if(AMP_WINDOW)
     set_source_files_properties(runtime/app/amplitude.rc PROPERTIES OBJECT_DEPENDS
       "${CMAKE_SOURCE_DIR}/runtime/app/amplitude.ico;${CMAKE_SOURCE_DIR}/runtime/app/amplitude.manifest")
     target_sources(amplitude PRIVATE runtime/app/amplitude.rc)
+    if(AMP_GUI_SUBSYSTEM)
+      # The release's build (tools/amp_build.py): no console window.
+      set_target_properties(amplitude PROPERTIES WIN32_EXECUTABLE TRUE)
+    endif()
   endif()
   if(MINGW)
     target_link_options(amplitude PRIVATE -static)
