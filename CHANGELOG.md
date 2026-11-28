@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes for players. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-28
+
+The first release: Amplitude (USA, SCUS-97258) as a native PC game, built on your PC from your own disc.
+
+### Added
+- The whole game, natively at 60 frames a second: the intro movie, the title's city fly-over, the menus, the FreQmaker, every arena and its songs streamed from your disc, the scoring, the energy, the bonus songs, the results and PLAYER STATS screens, the arenas' outros and Freestyle mode.
+- Every mode: Solo, the Basic and Advanced Training with their narration, Multiplayer (two players, four with a multitap), Duel, Remix and Practice; Options and Credits.
+- The game's own saves (your FreQs and your progress) on memory cards kept in `%APPDATA%\Amplitude_Recomp`.
+- **PC SETTINGS** inside the game, in the Options menu and in every pause menu (a song's, Remix's, multiplayer's and the training's), drawn by the game in its own font and steered with the pad: **Video** (display mode, resolution, render scale, frame rate, anti-aliasing, texture smoothing and upscaling, widescreen, sharper effects, pause in background), **Sound** (the audio offset, to line the gems up with the music as your PC plays it), **Cheats** (autopilot, infinite energy, unlock every arena and song), **Save states** (ten slots) and **Quit game**.
+- Widescreen (16:9): the arenas and tracks are drawn wider, culling and all; in a song the HUD goes out to the screen's edges (the meters to the left, the score and your FreQ's portrait to the right). The menus and movies stay 4:3.
+- The settings window (F2): the same options, rebindable controls and gamepads, save states (F5 / F7), screenshots (F12), fast forward (`).
+
+### Known limits
+- The songs were checked by scripted runs and by hand with a controller, not yet in a full playthrough of every arena.
+- Online play is out of scope: its servers are long gone.
+- Windows only; Linux is not qualified yet.

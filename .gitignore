@@ -5,6 +5,7 @@ game/
 *.elf
 *.ELF
 SLUS_*
+SCUS_*
 *.IRX
 *.irx
 *.IMG

@@ -10,7 +10,7 @@ Built on [BozoEngine](https://github.com/TheBozos/BozoEngine), The Bozos' own to
 ![Platform](https://img.shields.io/badge/platform-Windows%20(Linux%20later)-1b8cff)
 ![Compiler](https://img.shields.io/badge/compiler-GCC%20%7C%20Clang-1b8cff)
 ![Based on](https://img.shields.io/badge/based%20on-BozoEngine-17a35b)
-![Status](https://img.shields.io/badge/status-songs%20play-e0a100)
+![Status](https://img.shields.io/badge/status-playable-17a35b)
 
 </div>
 
@@ -22,6 +22,27 @@ Built on [BozoEngine](https://github.com/TheBozos/BozoEngine), The Bozos' own to
 > | File | SHA-1 |
 > |---|---|
 > | `SCUS_972.58` | `3a2e05f454ae36abc85da31225bc6968d8fb5548` |
+
+## For players (Windows)
+
+Download **`Amplitude_Recomp-<version>-bozo.zip`** from [Releases](https://github.com/TheBozos/Amplitude_Recomp/releases/latest),
+check its `.sha256`, and extract it to a writable folder such as `D:\Games\Amplitude_Recomp_Bozo` (not Program Files).
+Open **Amplitude Launcher.exe**, select your own USA disc image (`.iso` or `.bin`/`.cue`), click **Prepare the game**,
+then **Play**. Preparation runs locally with the bundled offline tools (a compiler, CMake, Python); no developer
+software is needed, and it can be cancelled and resumed. The launcher (English and French) follows the other Bozos
+ports' layout.
+
+You need Windows 10 version 1903 or newer (or Windows 11), an AVX2/FMA CPU, OpenGL 3.3 and about **10 GB free**.
+Only the unmodified `SCUS-97258` disc is supported (its executable is verified). The unsigned launcher may trigger
+Windows SmartScreen. Game files and generated game code are never distributed.
+
+With a controller, the game's own **Options** menu and every pause menu have a **PC SETTINGS** entry: pages drawn by
+the game in its own font and steered with the pad, for **Video** (display mode, resolution, render scale, frame rate,
+anti-aliasing, texture smoothing and upscaling, widescreen, sharper effects), **Sound** (the audio offset), **Cheats**
+(autopilot, infinite energy, unlock all), **Save states** (ten slots) and **Quit game**. In the game, **F2** opens the
+settings window (the same options, plus rebinding the controls). Saves, controls, video settings and cheats are stored
+in `%APPDATA%\Amplitude_Recomp` and survive launcher updates. See [CHANGELOG.md](CHANGELOG.md) for what each release
+changes.
 
 ## Status
 
