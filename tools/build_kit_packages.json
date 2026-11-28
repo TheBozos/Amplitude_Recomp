@@ -14,7 +14,7 @@
   "libwinpthread",
   "windows-default-manifest",
   "cmake",
-  "ninja"
+  "ninja", "zlib"
  ],
  "packages": [
   {

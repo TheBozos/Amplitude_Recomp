@@ -221,11 +221,13 @@ class Build:
         self.env = dict(os.environ)
         self.step = None
         self.kit = find_kit(args)
-        self.ffmpeg_root = None  # (the movies are decoded by the port's own IPU: no FFmpeg)
+        self.ffmpeg_root = None
         if self.kit:
-            # The kit's parts unless the command line names others.
+            # The kit's parts unless the command line names others. Its static FFmpeg decodes the movies (BozoEngine's
+            # libmpeg: the intro); the menus' monitors are the port's own IPU decoder.
             args.toolchain = args.toolchain or os.path.join(self.kit, 'ucrt64')
             args.fetch_cache = args.fetch_cache or os.path.join(self.kit, 'deps')
+            self.ffmpeg_root = os.path.join(self.kit, 'ffmpeg')
         if args.debug_info is None:  # a player's build (the kit): no debug information
             args.debug_info = 'no' if self.kit else 'yes'
 
@@ -561,9 +563,12 @@ class Build:
             # The configuration's own flags without -g: the same code (GCC's -g never changes it).
             flags = {'RelWithDebInfo': '-O2 -DNDEBUG', 'Debug': '-O0'}[self.args.build_type]
             cmd += ['-DCMAKE_%s_FLAGS_%s=%s' % (lang, self.args.build_type.upper(), flags) for lang in ('C', 'CXX')]
-        pkg = os.path.join(self.find_toolchain(), 'pkg-config' + EXE)
-        if os.path.isfile(pkg):
-            cmd.append('-DPKG_CONFIG_EXECUTABLE=' + pkg)
+        if self.ffmpeg_root:
+            cmd += ['-DBOZO_FFMPEG_ROOT=' + fwd(self.ffmpeg_root), '-DBOZO_REQUIRE_FFMPEG=ON']
+        else:  # a developer's build: FFmpeg through pkg-config, as scripts/build_runtime.sh finds it
+            pkg = os.path.join(self.find_toolchain(), 'pkg-config' + EXE)
+            if os.path.isfile(pkg):
+                cmd.append('-DPKG_CONFIG_EXECUTABLE=' + pkg)
         self.run(cmd + self.fetch_args())
         with open(stamp, 'w', encoding='utf-8') as f:
             f.write(toolchain_key + '\n')

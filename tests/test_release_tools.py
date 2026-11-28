@@ -41,7 +41,8 @@ class ReleaseTests(unittest.TestCase):
             build.disc_dir = folder
             build.game = folder
             build.args = SimpleNamespace(build_type='Release', debug_info='no')
-            build.find_toolchain = lambda: folder  # (no FFmpeg: the configure names pkg-config when the toolchain has it)
+            build.ffmpeg_root = folder
+            build.find_toolchain = lambda: folder
             build.toolchain_key = lambda: 'relocated compiler'
             build.tool = lambda name: name
             build.elf = lambda: str(root / 'own-elf')

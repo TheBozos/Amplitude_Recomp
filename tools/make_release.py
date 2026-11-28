@@ -675,8 +675,7 @@ class Release:
         ff = m['ffmpeg']
         lines += [
             '',
-            '2. FFmpeg %s (LGPL-2.1-or-later), built static in the kit from the official release tarball (the kit is the '
-            'team\'s shared one; Amplitude decodes its movies itself and does not link FFmpeg):' % ff['version'],
+            '2. FFmpeg %s (LGPL-2.1-or-later), built static into the game from the official release tarball:' % ff['version'],
             '   kit\\sources\\%s (also in %s-sources.zip)' % (os.path.basename(ff['url']), self.name),
             '   %s  SHA-256 %s' % (ff['url'], ff['sha256']),
             '   configured: %s' % ' '.join(ff['configure']),
@@ -854,7 +853,7 @@ class Release:
             '',
             '## Build information', '',
             '- Code: %s (`%s`), BozoEngine `%s`' % (REPO, self.commit, self.engine_commit),
-            '- Build kit: GCC %s, CMake %s, Ninja %s (MSYS2 UCRT64), FFmpeg %s (LGPL, static; in the kit, not linked by Amplitude), Python %s'
+            '- Build kit: GCC %s, CMake %s, Ninja %s (MSYS2 UCRT64), FFmpeg %s (LGPL, static), Python %s'
             % (self.pkg_version('gcc'), self.pkg_version('cmake'), self.pkg_version('ninja'),
                self.manifest['ffmpeg']['version'], self.manifest['python']['version']),
             '- `%s.zip`: %.1f MB, SHA-256 `%s`' % (self.name, os.path.getsize(self.zip) / 1e6, self.zip_sha256),
