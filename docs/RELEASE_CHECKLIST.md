@@ -8,8 +8,9 @@
    No executable from the game, overlay, sound module, disc archive, save or generated game source may be shipped.
 5. Extract to a separate writable player installation. Run the bundled compiler check and launcher `--self-check`
    with an invalid disc. Check English/French screens and error handling. Exercise cancel/resume with the owner's disc.
-6. Prepare from an unmodified SCUS-97258 disc with the bundled tools. Test Play, copied saves, gameplay,
-   movies and their captions, sound, the room backgrounds, settings (Video and Game tabs, widescreen) and in-game Quit. Move the installation and recheck Play and preparation.
+6. Prepare from an unmodified SCUS-97258 disc with the bundled tools. Test Play, copied saves (memory cards),
+   the intro movie and its sound, a whole song (music, gems, scoring, results), the training's narration, the PC
+   SETTINGS pages (Options and pause menus, widescreen) and their Quit Game. Move the installation and recheck Play and preparation.
    Preserve the original saves and checkpoint; use isolated copies for automated runs.
 7. Push the scoped branch, open a PR, wait for all checks, review and merge. Tag the merged version on main.
 8. Wait for the version-tag release workflow; check the draft's player ZIP, checksum and toolchain source ZIP/checksum.
