@@ -153,9 +153,17 @@ pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,ffmpeg,libarch
 
 A song plays from start to end. This is the developer workflow as it stands.
 
+BozoEngine is not a submodule: `cmake/bozo_engine.json` pins one of its
+[releases](https://github.com/TheBozos/BozoEngine/releases) by version and SHA-256, and configuring fetches it into
+`BozoEngine/` (`cmake/bozo_engine_fetch.cmake`; `cmake -P cmake/bozo_engine_fetch.cmake` does it alone, and the shared
+bench lock's scripts need it there). To build on a local BozoEngine checkout instead, pass
+`-DBOZO_ENGINE_DIR=<checkout>` (`tools/amp_build.py --engine <checkout>`, `-DLAUNCHER_BOZO_DIR=<checkout>` for the
+launcher). An engine bump changes the version and SHA-256 in `cmake/bozo_engine.json` to a newer release.
+
 ```bash
-git clone --recurse-submodules https://github.com/TheBozos/Amplitude_Recomp.git
+git clone https://github.com/TheBozos/Amplitude_Recomp.git
 cd Amplitude_Recomp
+cmake -P cmake/bozo_engine_fetch.cmake
 scripts/extract_iso.sh "/path/to/Amplitude (USA).iso"
 scripts/symbols.sh <reference ELFs with symbols>...   # only when the symbol map changes
 scripts/bench_run.sh --alone 30 "build" scripts/build_runtime.sh
@@ -211,7 +219,8 @@ Builds and timed runs take the shared benchmark lock alone (`scripts/bench_run.s
 
 | Path | What |
 |---|---|
-| `BozoEngine/` | The engine (submodule): recompiler, runtime, native libraries, tools |
+| `BozoEngine/` | The engine (MIT): recompiler, runtime, native libraries, tools; the release `cmake/bozo_engine.json` pins, fetched, not committed |
+| `cmake/` | The BozoEngine pin (`bozo_engine.json`) and its fetch (`bozo_engine_fetch.cmake`) |
 | `recomp/` | The symbol map, the names read by hand, the library functions kept as the game's own code |
 | `runtime/` | The runner (`amp_main.cpp`), the port's overrides (`amp_port.cpp`), the renderer's DMA and flip (`amp_render.cpp`), the GS translator and VU interpreters (`amp_gs*.cpp`, `amp_vu1.cpp`), the IPU pictures (`amp_ipu.cpp`), the sound modules (`amp_audio.cpp`) |
 | `tools/` | `amp_prepare.py` (the ELF as bozo-recomp reads it), `amp_bozo_audio.py` (the sound modules), `amp_vu1_recomp.py` (the VU1 programs), `amp_ark.py` (MAIN.ARK), the naming aids (`amp_disasm.py`, `amp_callers.py`, `amp_rpc_names.py`) |

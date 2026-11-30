@@ -1,7 +1,7 @@
 # Recompilation notes: Amplitude (NTSC-U, SCUS-97258)
 
 How the port is brought up, every fix and how it was found, and what remains open. Built on
-[BozoEngine](https://github.com/TheBozos/BozoEngine) (submodule `BozoEngine/`), following the layout of
+[BozoEngine](https://github.com/TheBozos/BozoEngine) (the release `cmake/bozo_engine.json` pins, fetched into `BozoEngine/`), following the layout of
 Onimusha_Recomp and Shinobido_WOTN_Recomp.
 
 ## The disc (SCUS-97258, version 1.00)
