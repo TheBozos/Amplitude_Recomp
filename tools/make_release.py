@@ -411,15 +411,16 @@ class Release:
         # build finds it matching the pin and stays offline).
         with open(os.path.join(self.source, 'cmake', 'bozo_engine.json'), encoding='utf-8') as f:
             self.engine_version = json.load(f)['version']
+        # PATH's cmake first, then MSYS2's: the kit's is relocated and finds no CA bundle, so its TLS-verified
+        # download fails ("Problem with the SSL CA cert"); it is only the last resort.
         cmake = None
-        for candidate in ([os.path.join(os.path.abspath(self.args.kit), 'ucrt64', 'bin', 'cmake.exe')]
-                          if self.args.kit else []) + [shutil.which('cmake') or '',
-                                                       os.path.join(self.args.msys, 'ucrt64', 'bin', 'cmake.exe')]:
+        for candidate in [shutil.which('cmake') or '', os.path.join(self.args.msys, 'ucrt64', 'bin', 'cmake.exe')] + \
+                ([os.path.join(os.path.abspath(self.args.kit), 'ucrt64', 'bin', 'cmake.exe')] if self.args.kit else []):
             if candidate and os.path.isfile(candidate):
                 cmake = candidate
                 break
         if not cmake:
-            raise ReleaseError('no cmake (the kit\'s, PATH\'s or MSYS2\'s): it fetches the BozoEngine release '
+            raise ReleaseError('no cmake (PATH\'s, MSYS2\'s or the kit\'s): it fetches the BozoEngine release '
                                '(cmake/bozo_engine_fetch.cmake)')
         os.makedirs(self.downloads, exist_ok=True)
         run([cmake, '-DBOZO_ENGINE_DOWNLOADS=' + self.downloads, '-P',
