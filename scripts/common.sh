@@ -17,3 +17,9 @@ if [ -z "${TMP:-}" ] || [ -z "${TEMP:-}" ]; then
     mkdir -p "$ROOT/build/tmp"
     export TMP="$ROOT/build/tmp" TEMP="$ROOT/build/tmp"
 fi
+
+# BozoEngine: the release cmake/bozo_engine.json pins, in BozoEngine/ (the bench lock and the build need it). A fresh
+# clone has none yet: fetch it (SHA-256 checked; nothing is downloaded while BozoEngine/.release matches the pin).
+if [ ! -f "$ROOT/BozoEngine/.release" ] && [ ! -f "$ROOT/BozoEngine/tools/bench_lock.sh" ]; then
+    cmake -P "$ROOT/cmake/bozo_engine_fetch.cmake"
+fi
