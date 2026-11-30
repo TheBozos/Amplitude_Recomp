@@ -4,6 +4,9 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Fixed
+- Preparing the game no longer fails with "manifest 'build.ninja' still dirty after 100 tries" when the zip was unzipped by hand (the same bug as [DC_Recomp#60](https://github.com/TheBozos/DC_Recomp/issues/60)). The zip dates its files at the release's commit time, which an unzip west of UTC can place hours in the future; preparation now dates those files now. It also dates now every file that changed since the last preparation, so a release unzipped over an earlier one is always compiled in full, even when its files are dated before the old build. The first preparation after this update builds everything again, once.
+
 ## [0.1.0] - 2026-11-28
 
 The first release: Amplitude (USA, SCUS-97258) as a native PC game, built on your PC from your own disc.
