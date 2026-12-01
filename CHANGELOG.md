@@ -4,6 +4,9 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+- A log and crash reports, as TMB has them. The game writes what it prints to `logs\Amplitude_Recomp.log` in its user folder (`%APPDATA%\Amplitude_Recomp`, keeping the last three runs), and a crash or a fatal error writes `crashes\crash-<time>.txt` there (the error, the stack, the last log lines) and names it in a message. Until now the game, which has no console window, left no record of either.
+
 ### Changed
 - BozoEngine comes from its releases instead of a git submodule. `cmake/bozo_engine.json` pins a release by version and SHA-256 (0.5.0, the same code as the commit pinned before), and configuring fetches it into `BozoEngine/` (`cmake/bozo_engine_fetch.cmake`, the scheme TMB_Recomp and SoulCaliburIII_Recomp use). A player's release still ships the engine's source in `source\BozoEngine` and builds offline; `release.ini` now stamps `engine_version`. To work on the engine and Amplitude together, point `BOZO_ENGINE_DIR` (or `amp_build.py --engine`) at a BozoEngine checkout.
 

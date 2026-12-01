@@ -55,6 +55,13 @@ int main(int argc, char **argv)
 #ifdef AMP_WITH_WINDOW
     window = true;
     bozo::app::setIdentity({"Amplitude", "Amplitude_Recomp", "amplitude-recomp", "SCUS_972.58"});
+    // As TMB's window does: everything printed also goes to <user folder>/logs (the last 3 runs kept; PS2X_LOG_FILE),
+    // and a crash writes <user folder>/crashes/crash-<time>.txt (the stack, the last log lines) and names it in a
+    // message box. The release's amplitude.exe has no console, so these are a bug report's only record. The log reads
+    // stdout and stderr through pipes: flushed at exit, so the last lines (the run's summary) are kept.
+    bozo::app::startLogging();
+    std::atexit([] { bozo::app::flushLog(); });
+    bozo::app::installCrashHandler();
     bozo::app::WindowOptions windowOptions;
     windowOptions.title = "Amplitude - BozoEngine";
     windowOptions.width = 960;
@@ -160,6 +167,16 @@ int main(int argc, char **argv)
         }
     }
 #ifdef AMP_WITH_WINDOW
+    // An unattended run (a hidden window, a pad script) writes a crash's report without the message box, which would
+    // wait for a click nobody gives.
+    if ((windowOptions.hidden || !options.padScript.empty()) && !std::getenv("PS2X_NO_DIALOGS"))
+    {
+#ifdef _WIN32
+        _putenv_s("PS2X_NO_DIALOGS", "1");
+#else
+        setenv("PS2X_NO_DIALOGS", "1", 1);
+#endif
+    }
     // The memory cards of a played game live in the user folder (%APPDATA%\Amplitude_Recomp), so the FreQs and the
     // progress (the arenas unlocked) outlive the session; without a folder they were fresh cards in memory every time.
     // Headless and scripted runs (a pad script, a hidden window's captures) keep fresh cards in memory unless given
@@ -312,6 +329,12 @@ int main(int argc, char **argv)
         catch (const std::exception &e)
         {
             std::fprintf(stderr, "[amp] native failure: %s\n", e.what());
+#ifdef AMP_WITH_WINDOW
+            // The window build: the same report as a crash (<user folder>/crashes) and a message naming it, since
+            // the release's amplitude.exe has no console to show the line above.
+            if (window)
+                bozo::app::reportFatal(std::string("native failure: ") + e.what());
+#endif
             return 1;
         }
         if (!dumpRam.empty())
