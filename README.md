@@ -47,7 +47,7 @@ changes.
 **RecompLauncher.** Releases carry a [`recomplauncher.json`](recomplauncher.json), so
 [RecompLauncher](https://recomplauncher.com) can install Amplitude_Recomp, check your disc, prepare the game with the
 same build (its setup step), show the video settings and widescreen on the game's page and back up the memory cards.
-A game set up there keeps its saves and settings in its own `recompdata` folder, not in
+A game set up there keeps its saves, settings and logs in its own `recompdata` folder, not in
 `%APPDATA%\Amplitude_Recomp`: copy `mc0` across to bring saves from Amplitude Launcher.
 
 ## Status

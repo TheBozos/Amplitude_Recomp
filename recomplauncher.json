@@ -28,7 +28,8 @@
   },
   "folders": {
     "game": [{ "path": "{install}/game" }],
-    "saves": [{ "path": "{data}/mc0" }]
+    "saves": [{ "path": "{data}/mc0" }],
+    "logs": [{ "path": "{data}/logs" }]
   },
   "saves": ["{data}/mc0", "{data}/mc1"],
   "config": [
@@ -122,6 +123,9 @@
       ],
       "defaults": { "video/fast_forward": "3x" }
     }
+  ],
+  "actions": [
+    { "id": "logs", "label": "Logs", "help": "The game's logs and crash reports, for a bug report.", "open": "logs" }
   ],
   "looks": { "graphics": "opengl" },
   "system": { "windows": { "version": "10", "graphics": { "opengl": "3.3" } } }
