@@ -44,6 +44,12 @@ settings window (the same options, plus rebinding the controls). Saves, controls
 in `%APPDATA%\Amplitude_Recomp` and survive launcher updates. See [CHANGELOG.md](CHANGELOG.md) for what each release
 changes.
 
+**RecompLauncher.** Releases carry a [`recomplauncher.json`](recomplauncher.json), so
+[RecompLauncher](https://recomplauncher.com) can install Amplitude_Recomp, check your disc, prepare the game with the
+same build (its setup step), show the video settings and widescreen on the game's page and back up the memory cards.
+A game set up there keeps its saves, settings and logs in its own `recompdata` folder, not in
+`%APPDATA%\Amplitude_Recomp`: copy `mc0` across to bring saves from Amplitude Launcher.
+
 ## Status
 
 **A song plays from start to end.** The game boots through the logos and the intro movie to the title screen, the

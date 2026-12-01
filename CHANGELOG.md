@@ -5,6 +5,8 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 ## [Unreleased]
 
 ### Added
+- RecompLauncher support: releases carry a `recomplauncher.json`. [RecompLauncher](https://recomplauncher.com) checks the disc against the USA dump, prepares the game with the release's own build, starts it, shows the video settings (display mode, widescreen, frame rate, render scale, anti-aliasing, texture smoothing) on the game's page and backs up the memory cards. A game set up there keeps its saves, settings and logs in its `recompdata` folder.
+- Preparing again without a disc image uses the one the earlier preparation kept in the game folder, so an update can be built after the original image was deleted.
 - A log and crash reports, as TMB has them. The game writes what it prints to `logs\Amplitude_Recomp.log` in its user folder (`%APPDATA%\Amplitude_Recomp`, keeping the last three runs), and a crash or a fatal error writes `crashes\crash-<time>.txt` there (the error, the stack, the last log lines) and names it in a message. Until now the game, which has no console window, left no record of either.
 
 ### Changed

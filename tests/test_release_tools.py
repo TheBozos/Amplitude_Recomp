@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import re
 import sys
 import tempfile
 import io
@@ -20,7 +21,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 REQUIRED = (
-    'Amplitude Launcher.exe', 'README.txt', 'CHANGELOG.md', 'LICENSES/TMB_Recomp/LICENSE',
+    'Amplitude Launcher.exe', 'README.txt', 'CHANGELOG.md', 'recomplauncher.json', 'LICENSES/TMB_Recomp/LICENSE',
     'LICENSES/BozoEngine/LICENSE', 'LICENSES/Amplitude_Recomp/LICENSE', 'source/VERSION', 'source/release.ini', 'kit/kit_manifest.json',
     'kit/python/python.exe', 'source/tools/amp_build.py', 'source/BozoEngine/CMakeLists.txt',
     'kit/deps/sdl3-src/CMakeLists.txt', 'kit/deps/imgui-src/imgui.cpp',
@@ -320,5 +321,127 @@ class CleanEnvironmentTests(unittest.TestCase):
             for name in ('SYSTEMROOT','WINDIR','COMSPEC'): self.assertEqual(env[name],values[name])
             self.assertNotIn('MSYSTEM',env)
             self.assertNotIn('msys64',env['PATH'])
+
+class RecompLauncherTests(unittest.TestCase):
+    """recomplauncher.json (RecompLauncher's manifest, recomplauncher.com/sdk) and what it runs. Adapted from
+    DC_Recomp's (TheBozos/DC_Recomp#67)."""
+
+    def manifest(self):
+        return json.loads((ROOT / 'recomplauncher.json').read_text(encoding='utf-8'))
+
+    def test_progress_lines_follow_the_steps(self):
+        self.assertEqual(amp_build.progress_line(('PROGRESS', 'verify', '1/7', 'Checking the disc')),
+                         'progress 0.000 Checking the disc')
+        before = sum(amp_build.STEP_WEIGHTS[s] for s in amp_build.STEPS[:amp_build.STEPS.index('compile')])
+        half = (before + amp_build.STEP_WEIGHTS['compile'] / 2) / sum(amp_build.STEP_WEIGHTS.values())
+        self.assertEqual(amp_build.progress_line(('PERCENT', 'compile', 50)),
+                         'progress %.3f Compiling (this takes a while) (50%%)' % half)
+        for other in (('SKIP', 'verify', '1/7'), ('DONE', 'stage', '7/7', 1.0), ('INFO', 'total', '1 s'),
+                      ('ERROR', 'compile', 'x')):
+            self.assertIsNone(amp_build.progress_line(other))
+        self.assertEqual(set(amp_build.STEP_WEIGHTS), set(amp_build.STEPS))
+        shares = []
+        for step in amp_build.STEPS:
+            for parts in (('PROGRESS', step, '', ''), ('PERCENT', step, 37), ('PERCENT', step, 100)):
+                shares.append(float(amp_build.progress_line(parts).split()[1]))
+        self.assertEqual(shares, sorted(shares))
+        self.assertTrue(0 <= shares[0] and shares[-1] < 1)
+
+    def test_a_missing_disc_says_why_and_an_earlier_build_keeps_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def run(*extra):
+                return subprocess.run([sys.executable, '-I', '-X', 'utf8', str(ROOT / 'tools' / 'amp_build.py'),
+                                       '--out', str(Path(folder) / 'build'), '--game', str(Path(folder) / 'game')]
+                                      + list(extra), capture_output=True, text=True, encoding='utf-8')
+            r = run('--progress-lines')
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('ERROR verify no disc image given', r.stdout.strip().splitlines()[-1])
+            # No --disc: the disc image an earlier build kept in the game folder (keeps_copy). Here it is not a disc.
+            (Path(folder) / 'game').mkdir()
+            (Path(folder) / 'game' / 'disc.iso').write_bytes(b'\0' * 65536)
+            r = run('--check')
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('ERROR verify', r.stdout)
+
+    def test_manifest_runs_what_the_release_ships(self):
+        m = self.manifest()
+        self.assertEqual(m['format'], 1)
+        disc = m['inputs'][0]
+        self.assertEqual(disc['id'], 'game')
+        self.assertEqual(disc['check']['iso9660'], amp_build.ELF_NAME)
+        self.assertEqual(disc['check']['ids'], ['SCUS-97258'])
+        # Redump's Amplitude (USA), SCUS-97258 v1.00: its one dump (redump.org/disc/5365).
+        self.assertEqual(disc['dumps'], [{'name': 'USA', 'size': 1765736448, 'crc32': 'c1209c64'}])
+        prepare, start = m['prepare'], m['start']
+        self.assertEqual(prepare['program'], ['kit/python/python.exe'])
+        self.assertIn('kit/python/python.exe', REQUIRED)
+        self.assertIn('{install}/source/tools/amp_build.py', prepare['args'])
+        self.assertIn('source/tools/amp_build.py', REQUIRED)
+        # The disc as one argument: RecompLauncher leaves it out when the player's copy is gone (keeps_copy).
+        self.assertTrue(prepare['keeps_copy'])
+        self.assertEqual([a for a in prepare['args'] if '{input:game}' in a], ['--disc={input:game}'])
+        help_text = subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'amp_build.py'), '--help'],
+                                   capture_output=True, text=True, check=True).stdout
+        for flag in (a.split('=', 1)[0] for a in prepare['args'] if a.startswith('--')):
+            self.assertIn(flag, help_text)
+        self.assertIn('--progress-lines', prepare['args'])
+        self.assertEqual(prepare['done'], ['{install}/game/built_from.ini'])
+        # The staged game folder (amp_build's stage step): amplitude.exe beside the prepared ELF, the symbol map and
+        # the disc image, started as Amplitude Launcher starts it.
+        self.assertEqual(start['program'], ['game/' + amp_build.GAME_EXE + '.exe'])
+        self.assertEqual(start['args'], ['--elf', '{install}/game/amp.elf', '--iso', '{install}/game/disc.iso',
+                                         '--symbols', '{install}/game/amp_symbols.txt'])
+        with tempfile.TemporaryDirectory() as folder:
+            b = amp_build.Build.__new__(amp_build.Build)
+            b.game = b.cmake_build = b.disc_dir = folder
+            started = ['amplitude' + amp_build.EXE] + [a.split('/')[-1] for a in start['args'] if a.startswith('{install}/game/')]
+            for name in started + ['amp_build.json']:
+                (Path(folder) / name).write_bytes(b'fixture')
+            self.assertTrue(b.outputs_present('stage'))
+            for name in started:  # each one is a file the stage step makes
+                (Path(folder) / name).unlink()
+                self.assertFalse(b.outputs_present('stage'), name)
+                (Path(folder) / name).write_bytes(b'fixture')
+        # Everything the game writes (cards, settings, logs, save states) in RecompLauncher's {data}.
+        self.assertEqual(start['env'], {'PS2X_USER_DIR': '{data}'})
+        self.assertEqual(m['saves'], ['{data}/mc0', '{data}/mc1'])
+
+    def test_settings_are_keys_the_game_reads(self):
+        m = self.manifest()
+        self.assertEqual(m['config'], [{'format': 'ini', 'file': [{'path': '{data}/video.ini'}]},
+                                       {'id': 'amplitude', 'format': 'ini', 'file': [{'path': '{data}/amplitude.ini'}]}])
+        engine = (ROOT / 'BozoEngine' / 'runtime' / 'app' / 'video_settings.cpp').read_text(encoding='utf-8')
+        video = set(re.findall(r'<< "([a-z_]+) = "', engine))
+        # Amplitude's own options (runtime/amp_options.cpp's save(): widescreen there, not in video.ini, which the
+        # port does not read for it).
+        amp = (ROOT / 'runtime' / 'amp_options.cpp').read_text(encoding='utf-8')
+        own = set(re.findall(r'<< "([a-z_]+)="', amp))
+        self.assertIn('widescreen', own)
+        ids = [s['id'] for s in m['settings']]
+        self.assertEqual(len(ids), len(set(ids)))
+        for setting in m['settings']:
+            keys = set(setting['defaults'])
+            for choice in setting['choices']:
+                self.assertEqual(set(choice['set']), keys, setting['id'])
+            for key in keys:
+                if setting.get('in', 'main') == 'amplitude':
+                    self.assertIn(key, own, setting['id'])
+                else:
+                    section, name = key.split('/')
+                    self.assertEqual(section, 'video')
+                    self.assertIn(name, video)
+                    self.assertNotEqual(name, 'widescreen')  # the engine's, which Amplitude does not read
+            values = [c['set'][k] for c in setting['choices'] for k in keys]
+            self.assertEqual(len(values), len(set(values)), setting['id'])
+            self.assertIn(setting['defaults'], [c['set'] for c in setting['choices']], setting['id'])
+
+    def test_release_zip_carries_the_manifest_at_its_top(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'no_manifest.zip'
+            with zipfile.ZipFile(path, 'w') as archive:
+                for name in REQUIRED:
+                    if name != 'recomplauncher.json':
+                        archive.writestr('Amplitude_Recomp_Bozo/' + name, b'fixture')
+            self.assertIn('Amplitude_Recomp_Bozo/recomplauncher.json is missing', make_release.verify_zip(path))
 
 if __name__ == '__main__': unittest.main()
