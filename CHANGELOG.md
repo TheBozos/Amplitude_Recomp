@@ -4,6 +4,10 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+- RecompLauncher support: releases carry a `recomplauncher.json`. [RecompLauncher](https://recomplauncher.com) checks the disc against the USA dump, prepares the game with the release's own build, starts it, shows the video settings (display mode, widescreen, frame rate, render scale, anti-aliasing, texture smoothing) on the game's page and backs up the memory cards. A game set up there keeps its saves and settings in its `recompdata` folder.
+- Preparing again without a disc image uses the one the earlier preparation kept in the game folder, so an update can be built after the original image was deleted.
+
 ### Changed
 - BozoEngine comes from its releases instead of a git submodule. `cmake/bozo_engine.json` pins a release by version and SHA-256 (0.5.0, the same code as the commit pinned before), and configuring fetches it into `BozoEngine/` (`cmake/bozo_engine_fetch.cmake`, the scheme TMB_Recomp and SoulCaliburIII_Recomp use). A player's release still ships the engine's source in `source\BozoEngine` and builds offline; `release.ini` now stamps `engine_version`. To work on the engine and Amplitude together, point `BOZO_ENGINE_DIR` (or `amp_build.py --engine`) at a BozoEngine checkout.
 

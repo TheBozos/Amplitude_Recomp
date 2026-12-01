@@ -122,12 +122,19 @@ namespace amp::options
             return;
         std::ifstream in(path);
         std::string line;
+        // Spaces around the key and the value are ignored: RecompLauncher (recomplauncher.json's widescreen setting)
+        // writes "widescreen = 1" into a file it creates.
+        const auto trim = [](std::string s)
+        {
+            const size_t a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r");
+            return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+        };
         while (std::getline(in, line))
         {
             const size_t eq = line.find('=');
-            if (eq == std::string::npos || line[0] == '#' || line[0] == ';')
+            if (eq == std::string::npos || line.empty() || line[0] == '#' || line[0] == ';')
                 continue;
-            const std::string key = line.substr(0, eq), value = line.substr(eq + 1);
+            const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
             if (key == "widescreen" && !std::getenv("AMP_WIDESCREEN"))
                 setWidescreen(value == "1");
             else if (key == "image_scale" && !std::getenv("AMP_IMAGE_SCALE"))
