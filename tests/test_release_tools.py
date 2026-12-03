@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+import apply_update
 import make_release
 import make_build_kit
 import amp_build
@@ -251,6 +252,88 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(any('an ELF file' in error for error in make_release.verify_zip(path)))
 
 
+    def linux_release(self, folder, extra=()):
+        stage = Path(folder) / 'stage'
+        for name in make_release.LINUX_REQUIRED:
+            file = stage / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b'\x7fELF launcher' if name == 'amplitude-launcher' else b'version = 0.1.1\n')
+        (stage / 'amplitude-launcher').chmod(0o755)
+        for name, data in extra:
+            (stage / name).parent.mkdir(parents=True, exist_ok=True)
+            (stage / name).write_bytes(data)
+        path = Path(folder) / 'Amplitude_Recomp-0.1.1-linux.tar.gz'
+        make_release.tar_dir(str(stage), str(path), 'Amplitude_Recomp_Bozo', 1700000000)
+        return path
+
+    def test_linux_release_has_one_folder_the_launcher_and_no_other_elf(self):
+        with tempfile.TemporaryDirectory() as folder:
+            good = self.linux_release(folder)
+            self.assertEqual(make_release.verify_tar(str(good)), [])
+            with tarfile.open(good) as tf:
+                if sys.platform != 'win32':
+                    self.assertEqual(tf.getmember('Amplitude_Recomp_Bozo/amplitude-launcher').mode, 0o755)
+                self.assertEqual(tf.getmember('Amplitude_Recomp_Bozo/README.txt').mode, 0o644)
+            bad = self.linux_release(folder, [('source/tool', b'\x7fELF other'), ('game/SCUS_972.58', b'x')])
+            problems = make_release.verify_tar(str(bad))
+            self.assertTrue(any('source/tool: an ELF file' in p for p in problems), problems)
+            self.assertTrue(any('SCUS_972.58' in p for p in problems), problems)
+
+    def test_linux_release_is_reproducible(self):
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            self.assertEqual(self.linux_release(a).read_bytes(), self.linux_release(b).read_bytes())
+
+    def test_update_installs_a_linux_release_with_its_launcher_executable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.linux_release(folder)
+            make_release.write_sha256(str(path))
+            install = Path(folder) / 'install'
+            (install / 'game').mkdir(parents=True)
+            (install / 'game/keep.txt').write_bytes(b'player')
+            out = subprocess.run([sys.executable, '-I', str(ROOT / 'tools/apply_update.py'), '--zip', str(path),
+                                  '--sha256', str(path) + '.sha256', '--version', '0.1.1', '--install', str(install),
+                                  '--keep-zip'], stdout=subprocess.PIPE, universal_newlines=True)
+            self.assertEqual(out.returncode, 0, out.stdout)
+            self.assertIn('done 0.1.1', out.stdout)
+            self.assertTrue(os.access(install / 'amplitude-launcher', os.X_OK) or sys.platform == 'win32')
+            self.assertEqual((install / 'game/keep.txt').read_bytes(), b'player')
+
+    def test_update_refuses_a_link_in_a_linux_release(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'linked.tar.gz'
+            with tarfile.open(path, 'w:gz') as tf:
+                link = tarfile.TarInfo('Amplitude_Recomp_Bozo/source/escape')
+                link.type, link.linkname = tarfile.SYMTYPE, '/etc'
+                tf.addfile(link)
+            with self.assertRaises(apply_update.UpdateError):
+                apply_update.Archive(str(path))
+
+
+class LinuxBuildTests(unittest.TestCase):
+    def test_missing_tools_are_named_with_the_distribution_command(self):
+        with patch.object(amp_build.shutil, 'which', lambda name, **_k: None if name == 'ninja' else '/usr/bin/' + name), \
+                patch.object(amp_build.subprocess, 'run', lambda cmd, **_k: SimpleNamespace(
+                    returncode=1 if cmd[-1] in ('libavutil', 'x11', 'wayland-client') else 0)):
+            missing = amp_build.linux_missing()
+        self.assertEqual(missing, ['ninja', 'FFmpeg (libavutil)', 'X11 or Wayland (x11 or wayland-client)'])
+        with patch.object(amp_build, 'linux_family', lambda: 'fedora'):
+            self.assertIn('sudo dnf install', amp_build.linux_missing_message(missing))
+        with patch.object(amp_build, 'linux_family', lambda: None):
+            self.assertIn('sudo apt install', amp_build.linux_missing_message(missing))
+
+    def test_a_linux_kit_gives_the_libraries_sources_and_keeps_the_system_toolchain(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kit = Path(folder) / 'kit'
+            (kit / 'deps').mkdir(parents=True)
+            (kit / 'kit_manifest.json').write_text('{"platform": "linux"}')
+            args = SimpleNamespace(out=str(Path(folder) / 'out'), game=None, toolchain=None, fetch_cache=None,
+                                   debug_info=None, kit=str(kit), no_kit=False)
+            build = amp_build.Build(args)
+            self.assertEqual(build.kit, str(kit))
+            self.assertIsNone(args.toolchain)
+            self.assertIsNone(build.ffmpeg_root)
+            self.assertEqual(args.fetch_cache, str(kit / 'deps'))
+
 
 class DiscBuildTests(unittest.TestCase):
     @classmethod
@@ -373,8 +456,11 @@ class RecompLauncherTests(unittest.TestCase):
         # Redump's Amplitude (USA), SCUS-97258 v1.00: its one dump (redump.org/disc/5365).
         self.assertEqual(disc['dumps'], [{'name': 'USA', 'size': 1765736448, 'crc32': 'c1209c64'}])
         prepare, start = m['prepare'], m['start']
-        self.assertEqual(prepare['program'], ['kit/python/python.exe'])
+        # Windows: the kit's Python; Linux: kit/python3, the system's (the first that exists runs).
+        self.assertEqual(prepare['program'], ['kit/python/python.exe', 'kit/python3'])
         self.assertIn('kit/python/python.exe', REQUIRED)
+        self.assertIn('kit/python3', make_release.LINUX_REQUIRED)
+        self.assertTrue(make_release.LINUX_PYTHON3.startswith('#!/bin/sh'))
         self.assertIn('{install}/source/tools/amp_build.py', prepare['args'])
         self.assertIn('source/tools/amp_build.py', REQUIRED)
         # The disc as one argument: RecompLauncher leaves it out when the player's copy is gone (keeps_copy).
@@ -388,7 +474,8 @@ class RecompLauncherTests(unittest.TestCase):
         self.assertEqual(prepare['done'], ['{install}/game/built_from.ini'])
         # The staged game folder (amp_build's stage step): amplitude.exe beside the prepared ELF, the symbol map and
         # the disc image, started as Amplitude Launcher starts it.
-        self.assertEqual(start['program'], ['game/' + amp_build.GAME_EXE + '.exe'])
+        self.assertEqual(start['program'], ['game/' + amp_build.GAME_EXE + '.exe', 'game/' + amp_build.GAME_EXE])
+        self.assertEqual(set(m['system']), {'windows', 'linux'})
         self.assertEqual(start['args'], ['--elf', '{install}/game/amp.elf', '--iso', '{install}/game/disc.iso',
                                          '--symbols', '{install}/game/amp_symbols.txt'])
         with tempfile.TemporaryDirectory() as folder:
