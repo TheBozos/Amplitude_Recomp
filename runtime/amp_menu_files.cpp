@@ -342,6 +342,11 @@ namespace amp::menu
             Bytes gz(compressBound(static_cast<uLong>(raw.size())) + 64);
             z_stream z{};
             deflateInit2(&z, 9, Z_DEFLATED, 31, 9, Z_DEFAULT_STRATEGY);
+            // The gzip header's OS byte would be the host zlib's (10 with MinGW, 3 on Unix), and the file lands in the
+            // game's memory: the same byte everywhere, so Windows and Linux builds keep the same game state.
+            gz_header header{};
+            header.os = 3;
+            deflateSetHeader(&z, &header);
             z.next_in = const_cast<Bytef *>(raw.data());
             z.avail_in = static_cast<uInt>(raw.size());
             z.next_out = gz.data();
