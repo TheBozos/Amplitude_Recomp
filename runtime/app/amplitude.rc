@@ -6,8 +6,8 @@
 1 24 "amplitude.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 0,2,0,0
-PRODUCTVERSION 0,2,0,0
+FILEVERSION 0,3,0,0
+PRODUCTVERSION 0,3,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -19,8 +19,8 @@ BEGIN
             VALUE "ProductName", "Amplitude (Amplitude_Recomp, a native PC port)"
             VALUE "InternalName", "amplitude"
             VALUE "OriginalFilename", "amplitude.exe"
-            VALUE "FileVersion", "0.2.0.0"
-            VALUE "ProductVersion", "0.2.0.0"
+            VALUE "FileVersion", "0.3.0.0"
+            VALUE "ProductVersion", "0.3.0.0"
         END
     END
     BLOCK "VarFileInfo"

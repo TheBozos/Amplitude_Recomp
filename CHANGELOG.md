@@ -4,9 +4,16 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+Amplitude on Linux, and BozoEngine 0.7.16.
+
 ### Added
 - **A Linux download**, `Amplitude_Recomp-<version>-linux.tar.gz`: the same launcher for Linux (`amplitude-launcher`), the code and the SDL3 and Dear ImGui sources. It builds the game with your system's compiler, Python and FFmpeg; **Prepare the game** names the packages to install for your distribution when one is missing, and the Update button installs the next Linux release. Saves and settings are in `~/.local/share/amplitude-recomp`.
 - RecompLauncher can install and run the Linux download too (`recomplauncher.json`: `kit/python3`, the system's, for the setup step; `game/amplitude` to play).
+
+### Changed
+- BozoEngine 0.7.16 (was 0.5.0). On the reference song route the game runs exactly as before. What players may notice: the game's threads ask for a high priority, so other busy programs no longer make it miss frames; frames follow the monitor's refreshes more steadily; and a render scale above 1 now gives smooth edges (each window pixel the average of the pixels drawn under it), where scale 3 used to look like scale 1.
 
 ## [0.2.0] - 2026-12-01
 
