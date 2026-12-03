@@ -4,10 +4,10 @@
 
 # Amplitude_Recomp
 
-**A native PC port of *Amplitude* (NTSC-U, `SCUS-97258`), made by statically recompiling the game's PlayStation 2 code to C++. Windows first; Linux later.**<br>
+**A native PC port of *Amplitude* (NTSC-U, `SCUS-97258`), made by statically recompiling the game's PlayStation 2 code to C++. For Windows and Linux.**<br>
 Built on [BozoEngine](https://github.com/TheBozos/BozoEngine), The Bozos' own toolchain: the game's EE code recompiled to C++, every library and kernel call it makes answered by native code. No PS2 hardware model at any level: no GS, VU, VIF/GIF, DMA, IOP or SPU2.
 
-![Platform](https://img.shields.io/badge/platform-Windows%20(Linux%20later)-1b8cff)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-1b8cff)
 ![Compiler](https://img.shields.io/badge/compiler-GCC%20%7C%20Clang-1b8cff)
 ![Based on](https://img.shields.io/badge/based%20on-BozoEngine-17a35b)
 ![Status](https://img.shields.io/badge/status-playable-17a35b)
@@ -23,7 +23,7 @@ Built on [BozoEngine](https://github.com/TheBozos/BozoEngine), The Bozos' own to
 > |---|---|
 > | `SCUS_972.58` | `3a2e05f454ae36abc85da31225bc6968d8fb5548` |
 
-## For players (Windows)
+## For players (Windows and Linux)
 
 Download **`Amplitude_Recomp-<version>-bozo.zip`** from [Releases](https://github.com/TheBozos/Amplitude_Recomp/releases/latest),
 check its `.sha256`, and extract it to a writable folder such as `D:\Games\Amplitude_Recomp_Bozo` (not Program Files).
@@ -49,6 +49,23 @@ changes.
 same build (its setup step), show the video settings and widescreen on the game's page and back up the memory cards.
 A game set up there keeps its saves, settings and logs in its own `recompdata` folder, not in
 `%APPDATA%\Amplitude_Recomp`: copy `mc0` across to bring saves from Amplitude Launcher.
+
+**Linux.** Download `Amplitude_Recomp-<version>-linux.tar.gz` and check it (`sha256sum`). It holds the same launcher
+(`amplitude-launcher`), our code and the SDL3 and Dear ImGui sources, but no compiler: the game is built with your
+system's. Install GCC, CMake, Ninja, pkg-config, Python 3 and the FFmpeg (`libavcodec`, `libavutil`), X11 or Wayland,
+OpenGL and audio development files; on Debian or Ubuntu:
+
+```bash
+sudo apt install build-essential cmake ninja-build pkg-config python3 libavcodec-dev libavutil-dev libx11-dev \
+  libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev libxkbcommon-dev \
+  libwayland-dev libdecor-0-dev libegl-dev libgl-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libudev-dev
+```
+
+On Fedora, Arch or openSUSE, **Prepare the game** names the packages when one is missing. Then `tar xzf` it anywhere
+with about 10 GB free, run `Amplitude_Recomp_Bozo/amplitude-launcher`, select your disc image, **Prepare the game**,
+then **Play**. The disc picker is your desktop's file dialog (xdg-desktop-portal) or zenity. Saves and settings are in
+`~/.local/share/amplitude-recomp`; Update installs the next Linux release. RecompLauncher installs the Linux download
+too.
 
 ## Status
 
@@ -83,9 +100,9 @@ with its sound, the track's surface and the HUD's monitor drawn by render-to-tex
 | Four players (multitap), Duel, Remix, Practice, Freestyle; Options, Credits | ✅ |
 | Native 3D: the VU1 programs' meshes, lines, multi-meshes and particles drawn with their own matrices (no VU1 microcode run) | ✅ |
 | Native 2D: the text, HUD and menus are the engine's own meshes (glyph quads, panels) and drawn natively with them | ✅ |
-| Linux build | ⏳ |
+| Linux build: the launcher prepares the game from the disc and plays it (Ubuntu 24.04, X11, Mesa) | 🧪 |
 
-✅ works · 🔧 in progress · ⏳ not reached yet
+✅ works · 🧪 works, tested less · 🔧 in progress · ⏳ not reached yet
 
 Online play (the network GUI and stack on the disc) is out of scope: its servers are long gone.
 
@@ -145,7 +162,8 @@ disc files (game/) ──► scripts/symbols.sh ──► recomp/amp_symbols.txt
 
 ## Requirements
 
-- Windows 10/11 with [MSYS2](https://www.msys2.org/) (UCRT64); Linux is not qualified yet
+- Windows 10/11 with [MSYS2](https://www.msys2.org/) (UCRT64), or a 64-bit Linux with X11 or Wayland (GCC 13 or
+  newer, and the development files listed above for players)
 - CMake 3.21+, Ninja, GCC with C++20 support
 - FFmpeg development libraries (`libavcodec` with the MPEG-2 and IPU decoders, `libavutil`) through `pkg-config`
 - `bsdtar` (libarchive) to extract the disc, Python 3
