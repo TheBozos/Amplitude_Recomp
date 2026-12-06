@@ -4,6 +4,12 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Fixed
+- After an update, the game could still be the previous version's: Amplitude Launcher's Play started the game built before the
+  update until you pressed Rebuild now, and RecompLauncher did not build it again at all, so the update's fixes
+  were missing. Play now builds the game again first (only what changed), and RecompLauncher rebuilds it after each
+  update.
+
 ## [0.3.0] - 2026-12-03
 
 Amplitude on Linux, and BozoEngine 0.7.16.
