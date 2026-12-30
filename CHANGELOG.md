@@ -4,8 +4,12 @@ All notable changes for players. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+An AppImage for the Steam Deck, and updates that rebuild the game.
+
 ### Added
-- **An AppImage for the Steam Deck** and other Linux systems, `Amplitude_Recomp-<version>-x86_64.AppImage`: the Linux version with the compiler and everything else the build needs inside, so nothing has to be installed. It unpacks beside itself once, then opens the launcher; with `--play` it starts the game, for Steam's Gaming Mode. Made with BozoEngine's AppImage tool, as TMB's is, after an AppImage of VP2S by SylphiaWindy. Not tried on a real Steam Deck yet.
+- **An AppImage for the Steam Deck** and other Linux systems, `Amplitude_Recomp-<version>-x86_64.AppImage`: the Linux version with the compiler and everything else the build needs inside, so nothing has to be installed. It unpacks beside itself once, then opens the launcher; with `--play` it starts the game, for Steam's Gaming Mode. Made with BozoEngine's AppImage tool, as TMB's is, after an AppImage of VP2S by SylphiaWindy. RecompLauncher can set the game up from it too. Not tried on a real Steam Deck yet.
 
 ### Changed
 - On a Steam Deck, the plain Linux archive now says to use the AppImage, instead of naming packages SteamOS cannot install.
