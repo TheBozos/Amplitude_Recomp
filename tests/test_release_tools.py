@@ -320,6 +320,10 @@ class LinuxBuildTests(unittest.TestCase):
             self.assertIn('sudo dnf install', amp_build.linux_missing_message(missing))
         with patch.object(amp_build, 'linux_family', lambda: None):
             self.assertIn('sudo apt install', amp_build.linux_missing_message(missing))
+        with patch.object(amp_build, 'steamos', lambda: True):  # nothing can be installed there
+            message = amp_build.linux_missing_message(missing)
+            self.assertIn('x86_64.AppImage', message)
+            self.assertNotIn('pacman', message)
 
     def test_a_linux_kit_gives_the_libraries_sources_and_keeps_the_system_toolchain(self):
         with tempfile.TemporaryDirectory() as folder:

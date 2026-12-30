@@ -140,6 +140,14 @@ jobs:
           "$t/$name" --self-check "$WORK/smoke/Jérôme Games/not_a_disc.iso" --report "$t/self-check.txt" || {
             cat "$t/self-check.txt"; echo "::error::the AppImage's self-check failed"; exit 1; }
           grep -q "^version $VERSION$" "$t/self-check.txt"
+          # As RecompLauncher takes it: unpacked, never run, the recomplauncher.json at its top followed there. (The tool of
+          # BozoEngine 0.7.123 and older put the release one folder deeper: such an AppImage stops here.)
+          r="$WORK/smoke/Recomp Jérôme"
+          rm -rf "$r" && mkdir -p "$r"
+          (cd "$r" && "$t/$name" --appimage-extract > /dev/null && mv squashfs-root amplitude)
+          test -f "$r/amplitude/recomplauncher.json" || { echo "::error::no recomplauncher.json at the AppImage's top"; exit 1; }
+          (cd /tmp && env -u APPIMAGE -u APPIMAGE_EXTRACT_AND_RUN "$r/amplitude/AppRun" --version)
+          python tools/check_recomplauncher.py "$r/amplitude" "$WORK/smoke/Jérôme Games/not_a_disc.iso"
           # Its compiler, from the unpacked folder and with nothing of the system's: C and C++, zlib's source, the
           # libraries SDL3 looks for, a program that runs.
           kit="$t/Amplitude_Recomp_Bozo/kit"

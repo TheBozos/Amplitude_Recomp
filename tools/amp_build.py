@@ -898,7 +898,19 @@ def linux_missing(toolchain=None):
     return missing
 
 
+def steamos():
+    try:
+        with open('/etc/os-release', encoding='utf-8') as f:
+            return re.search(r'^ID="?steamos"?$', f.read(), re.M) is not None
+    except OSError:
+        return False
+
+
 def linux_missing_message(missing):
+    if steamos():  # its system is read-only: naming packages would not help
+        return ('the build needs %s, which SteamOS does not have. Use the AppImage instead (the file ending in '
+                '-x86_64.AppImage on https://github.com/TheBozos/Amplitude_Recomp/releases/latest): it brings its own '
+                'compiler.' % ', '.join(missing))
     family = linux_family()
     install = LINUX_PACKAGES.get(family)
     return ('the build needs %s. %s' % (', '.join(missing),

@@ -17,6 +17,7 @@
    Publish after the player checks pass. Download the published artifacts, verify hashes and install outside the checkout.
 9. The AppImage on a Linux without a compiler: it unpacks, builds from the disc and plays; `--play` starts the game; a
    newer one updates the folder. On a real Steam Deck: Desktop Mode, then Gaming Mode. Its `-sources.tar` (the GPL and
-   LGPL programs in it) goes on the same release.
+   LGPL programs in it) goes on the same release. Once it is published, RecompLauncher's store entry must name
+   `Amplitude_Recomp-*-x86_64.AppImage` for Linux instead of the `.tar.gz` (changed on the site by the owner).
 10. Confirm installed launcher `--version`, `source/release.ini`, game `built_from.ini` and release version agree.
    Record checked routes and remaining acceptance limits; do not claim a full story playthrough from smoke tests.
