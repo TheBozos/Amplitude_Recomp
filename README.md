@@ -67,6 +67,12 @@ then **Play**. The disc picker is your desktop's file dialog (xdg-desktop-portal
 `~/.local/share/amplitude-recomp`; Update installs the next Linux release. RecompLauncher installs the Linux download
 too.
 
+**Steam Deck, or Linux without installing packages.** Download `Amplitude_Recomp-<version>-x86_64.AppImage` instead: the
+same Linux version with the compiler and every library the build needs inside. Put it in a folder with about 10 GB free
+(on a Steam Deck, in Desktop Mode), make it executable (`chmod +x`, or its Properties) and open it: it unpacks
+`Amplitude_Recomp_Bozo/` beside itself, once, and starts the launcher. For Gaming Mode, add the AppImage to Steam as a
+non-Steam game with `--play` as its launch options. It has not been tried on a real Steam Deck yet.
+
 ## Status
 
 **A song plays from start to end.** The game boots through the logos and the intro movie to the title screen, the

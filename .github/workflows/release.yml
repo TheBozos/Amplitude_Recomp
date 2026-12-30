@@ -3,7 +3,8 @@
 #
 # The linux job makes Amplitude_Recomp-<version>-linux.tar.gz (folder Amplitude_Recomp_Bozo: the Linux launcher, the
 # code, the libraries' sources; make_release.py --linux) on the oldest supported Ubuntu, so the launcher runs on older
-# glibc. The build job then makes the Windows zips and attaches the Linux archive to the same draft.
+# glibc, and from it Amplitude_Recomp-<version>-x86_64.AppImage, which brings its compiler (tools/make_appimage.sh, for
+# the Steam Deck). The build job then makes the Windows zips and attaches the Linux files to the same draft.
 name: Release
 
 on:
@@ -111,13 +112,63 @@ jobs:
           grep -q "^version $VERSION$" "$t/self-check.txt"
           readelf -d "$app/amplitude-launcher" | grep NEEDED
 
-      - name: Keep the archive (the run's artifact; the build job attaches it to the draft)
+      # The same release with its own compiler, for systems that cannot install one (the Steam Deck).
+      - name: Cache the AppImage's compiler set
+        uses: actions/cache@v4
+        with:
+          path: /var/tmp/bozo-appimage
+          key: amp-appimage-toolset-${{ hashFiles('tools/appimage.json') }}
+
+      - name: Make the AppImage (with its sources tar, .sha256)
+        run: |
+          set -eu
+          sudo apt-get install -y -q squashfs-tools
+          rel="$WORK/release"
+          name="Amplitude_Recomp-$VERSION-x86_64.AppImage"
+          bash tools/make_appimage.sh "$rel/Amplitude_Recomp-$VERSION-linux.tar.gz" "$WORK/appimage" "$rel"
+          (cd "$rel" && sha256sum -c "$name.sha256" "$name-sources.tar.sha256")
+
+      - name: Smoke checks of the AppImage (no game data anywhere)
+        run: |
+          set -eu
+          name="Amplitude_Recomp-$VERSION-x86_64.AppImage"
+          t="$WORK/smoke/App Jérôme"
+          rm -rf "$t" && mkdir -p "$t/user" "$t/probe"
+          cp "$WORK/release/$name" "$t/"
+          export PS2X_USER_DIR="$t/user" APPIMAGE_EXTRACT_AND_RUN=1
+          "$t/$name" --version
+          "$t/$name" --self-check "$WORK/smoke/Jérôme Games/not_a_disc.iso" --report "$t/self-check.txt" || {
+            cat "$t/self-check.txt"; echo "::error::the AppImage's self-check failed"; exit 1; }
+          grep -q "^version $VERSION$" "$t/self-check.txt"
+          # As RecompLauncher takes it: unpacked, never run, the recomplauncher.json at its top followed there. (The tool of
+          # BozoEngine 0.7.123 and older put the release one folder deeper: such an AppImage stops here.)
+          r="$WORK/smoke/Recomp Jérôme"
+          rm -rf "$r" && mkdir -p "$r"
+          (cd "$r" && "$t/$name" --appimage-extract > /dev/null && mv squashfs-root amplitude)
+          test -f "$r/amplitude/recomplauncher.json" || { echo "::error::no recomplauncher.json at the AppImage's top"; exit 1; }
+          (cd /tmp && env -u APPIMAGE -u APPIMAGE_EXTRACT_AND_RUN "$r/amplitude/AppRun" --version)
+          python tools/check_recomplauncher.py "$r/amplitude" "$WORK/smoke/Jérôme Games/not_a_disc.iso"
+          # Its compiler, from the unpacked folder and with nothing of the system's: C and C++, zlib's source, the
+          # libraries SDL3 looks for, a program that runs.
+          kit="$t/Amplitude_Recomp_Bozo/kit"
+          printf '#include <iostream>\n#include <X11/Xlib.h>\n#include <zlib.h>\nint main() { std::cout << "compiled " << __VERSION__ << ", zlib " << zlibVersion() << std::endl; }\n' > "$t/probe/p.cpp"
+          printf 'cmake_minimum_required(VERSION 3.21)\nproject(p C CXX)\nfind_package(PkgConfig REQUIRED)\npkg_check_modules(P REQUIRED x11 wayland-client egl libpipewire-0.3)\nadd_executable(p p.cpp "%s/zutil.c")\ntarget_include_directories(p PRIVATE "%s")\n' "$kit/deps/zlib-src" "$kit/deps/zlib-src" > "$t/probe/CMakeLists.txt"
+          env -i PATH="$kit/toolchain/bin" HOME="$t" "$kit/toolchain/bin/cmake" -S "$t/probe" -B "$t/probe/b" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$kit/toolchain/bozo_toolchain.cmake" -DCMAKE_MAKE_PROGRAM="$kit/toolchain/bin/ninja"
+          env -i PATH="$kit/toolchain/bin" HOME="$t" "$kit/toolchain/bin/cmake" --build "$t/probe/b"
+          "$t/probe/b/p"
+
+      - name: Keep the archives (the run's artifact; the build job attaches them to the draft)
         uses: actions/upload-artifact@v4
         with:
           name: Amplitude_Recomp-${{ env.VERSION }}-linux
           path: |
             ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-linux.tar.gz
             ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-linux.tar.gz.sha256
+            ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-x86_64.AppImage
+            ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-x86_64.AppImage.sha256
+            ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-x86_64.AppImage-sources.tar
+            ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-x86_64.AppImage-sources.tar.sha256
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -276,6 +327,8 @@ jobs:
             ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-bozo-sources.zip.sha256
             ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-linux.tar.gz
             ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-linux.tar.gz.sha256
+            ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-x86_64.AppImage
+            ${{ runner.temp }}/amp/release/Amplitude_Recomp-${{ env.VERSION }}-x86_64.AppImage.sha256
             ${{ runner.temp }}/amp/release/RELEASE_NOTES.md
           if-no-files-found: error
           retention-days: 14
