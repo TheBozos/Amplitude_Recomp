@@ -147,7 +147,19 @@ add_executable(amp-headless runtime/amp_main.cpp ${amp_runtime_sources})
 # Linked by name, its header from the compiler's own include folder: find_package(ZLIB) named that folder with
 # -isystem when the compiler's path is an alias (the release's build through a junction, tools/amp_build.py), and
 # <cstdlib>'s #include_next <stdlib.h> then failed.
-set(amp_zlib z)
+# The Linux release brings its source (kit/deps/zlib-src, the version Windows' toolchain has): the AppImage's compiler
+# set has no zlib. The files that read and write .gz files are not needed.
+set(FETCHCONTENT_SOURCE_DIR_ZLIB "" CACHE PATH "zlib's source to build instead of linking the toolchain's")
+if(FETCHCONTENT_SOURCE_DIR_ZLIB)
+  enable_language(C)
+  set(amp_zlib_files adler32.c crc32.c deflate.c inflate.c inffast.c inftrees.c trees.c zutil.c)
+  list(TRANSFORM amp_zlib_files PREPEND "${FETCHCONTENT_SOURCE_DIR_ZLIB}/" OUTPUT_VARIABLE amp_zlib_sources)
+  add_library(amp_zlib STATIC ${amp_zlib_sources})
+  target_include_directories(amp_zlib PUBLIC "${FETCHCONTENT_SOURCE_DIR_ZLIB}")
+  set(amp_zlib amp_zlib)
+else()
+  set(amp_zlib z)
+endif()
 target_link_libraries(amp-headless PRIVATE amp_game bozo_host ${amp_zlib})
 # The port's IPU decoder (runtime/amp_ipu.cpp: the menus' monitors) uses FFmpeg's headers too: the release's build
 # names the kit's FFmpeg (BOZO_FFMPEG_ROOT, which BozoEngine adds to its own library only); a developer's comes from

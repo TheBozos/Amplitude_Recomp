@@ -335,6 +335,53 @@ class LinuxBuildTests(unittest.TestCase):
             self.assertEqual(args.fetch_cache, str(kit / 'deps'))
 
 
+    @unittest.skipIf(sys.platform == 'win32', 'the AppImage is for Linux')
+    def test_a_linux_kit_with_a_compiler_uses_it_and_nothing_of_the_players(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kit = Path(folder) / 'kit'
+            for d in ('deps/sdl3-src', 'deps/imgui-src', 'deps/zlib-src', 'ffmpeg', 'toolchain/bin'):
+                (kit / d).mkdir(parents=True)
+            (kit / 'toolchain' / amp_build.LINUX_KIT_CMAKE).write_text('')
+            (kit / 'kit_manifest.json').write_text('{"platform": "linux"}')
+            args = SimpleNamespace(out=str(Path(folder) / 'out'), game=None, toolchain=None, fetch_cache=None,
+                                   debug_info=None, kit=str(kit), no_kit=False)
+            with patch.dict(amp_build.os.environ, {'CXXFLAGS': '-O0', 'CPATH': '/x', 'PKG_CONFIG_PATH': '/y'}):
+                build = amp_build.Build(args)
+            self.assertEqual(build.linux_kit, str(kit / 'toolchain'))
+            self.assertEqual(args.toolchain, build.linux_kit)
+            self.assertEqual(build.ffmpeg_root, str(kit / 'ffmpeg'))
+            for name in ('CXXFLAGS', 'CPATH', 'PKG_CONFIG_PATH'):
+                self.assertNotIn(name, build.env)
+            self.assertIn('-DFETCHCONTENT_SOURCE_DIR_ZLIB=' + str(kit / 'deps/zlib-src'), build.fetch_args())
+
+
+class AppImageTests(unittest.TestCase):
+    def test_settings_name_what_the_linux_release_has_and_a_released_tool(self):
+        port = json.loads((ROOT / 'tools/appimage.json').read_text(encoding='utf-8'))
+        self.assertEqual(port['name'], make_release.NAME)
+        self.assertEqual(port['launcher'], make_release.LINUX_LAUNCHER)
+        self.assertEqual(port['play'], 'game/play_amplitude.sh')
+        self.assertIn(port['play'].split('/')[1], (ROOT / 'tools/amp_build.py').read_text(encoding='utf-8'))
+        self.assertTrue((ROOT / port['icon'].split('/', 1)[1]).is_file())
+        # A BozoEngine release by version and SHA-256, as cmake/bozo_engine.json: never a commit.
+        self.assertRegex(port['tool']['version'], r'^\d+\.\d+\.\d+$')
+        self.assertRegex(port['tool']['sha256'], r'^[0-9a-f]{64}$')
+
+    def test_the_draft_carries_it_with_its_sources(self):
+        with tempfile.TemporaryDirectory() as folder:
+            release = make_release.Release.__new__(make_release.Release)
+            release.out, release.version = folder, '1.2.3'
+            self.assertIsNone(release.appimage())
+            path = Path(folder) / 'Amplitude_Recomp-1.2.3-x86_64.AppImage'
+            path.write_bytes(b'x')
+            self.assertIsNone(release.appimage())  # no .sha256 yet
+            make_release.write_sha256(str(path))
+            self.assertEqual(release.appimage(), str(path))
+            text = '\n'.join(make_release.appimage_download_lines(path.name, make_release.sha256_of_file_record(str(path))))
+            self.assertIn(make_release.sha256_of_file_record(str(path)), text)
+            self.assertIn('--play', text)
+
+
 class DiscBuildTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -1,0 +1,11 @@
+{
+  "name": "Amplitude_Recomp",
+  "title": "Amplitude",
+  "launcher": "amplitude-launcher",
+  "play": "game/play_amplitude.sh",
+  "icon": "source/launcher/amplitude.ico",
+  "tool": {
+    "version": "0.7.121",
+    "sha256": "f2fbcbb7fb604d36493b09b2195c4a968d3a7b7aeec2d7af3aba22164b1f1e10"
+  }
+}

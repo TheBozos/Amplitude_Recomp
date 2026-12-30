@@ -89,12 +89,20 @@ DEPS = [
      'sha256': '123926eb22d4990dea06bec0739d92f7790c8ee505b3d903fe2de7e5940f2c27',
      'cmake_file': 'BozoEngine/runtime/CMakeLists.txt', 'license': 'MIT', 'license_files': ['LICENSE.txt']},
 ]
+# The Linux release's kit also has zlib (CMakeLists.txt's amp_zlib), at the version the Windows toolchain's package has.
+LINUX_DEPS = [
+    {'name': 'zlib', 'version': '1.3.2', 'top': 'zlib-1.3.2',
+     'url': 'https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz',
+     'sha256': 'bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16',
+     'license': 'Zlib', 'license_files': ['LICENSE']},
+]
 
 # What the build never reads in those sources (SDL3's tests and examples are only added with SDL_TESTS /
 # SDL_EXAMPLES, which BozoEngine turns off; the IDE projects; ImGui is compiled from its top-level files and backends/).
 DEP_PRUNE = {
     'sdl3': ['test', 'examples', 'docs', 'Xcode', 'VisualC', 'VisualC-GDK', 'android-project'],
     'imgui': ['examples', 'docs', 'misc/fonts'],
+    'zlib': ['amiga', 'contrib', 'doc', 'examples', 'msdos', 'nintendods', 'old', 'os400', 'qnx', 'test', 'watcom', 'win32'],
 }
 
 # ---- the toolchain ----
@@ -612,20 +620,22 @@ class Kit:
 
     def step_deps(self):
         """The pinned archives (SHA-256 checked, the same BozoEngine's CMake files pin), unpacked as deps/<name>-src
-        with what the build never reads left out; their licences in licenses/deps/<name>."""
+        with what the build never reads left out; their licences in licenses/deps/<name>. --linux: LINUX_DEPS too."""
+        deps = DEPS + (LINUX_DEPS if self.args.linux else [])
         dst_root = os.path.join(self.out, 'deps')
         os.makedirs(dst_root, exist_ok=True)
         for old in os.listdir(dst_root):  # a kit of the fork's build (raylib, rlimgui, the recompilers' libraries)
-            if old.endswith('-src') and old[:-4] not in [d['name'] for d in DEPS]:
+            if old.endswith('-src') and old[:-4] not in [d['name'] for d in deps]:
                 rmtree(os.path.join(dst_root, old))
         info = {}
-        for dep in DEPS:
+        for dep in deps:
             name = dep['name']
-            with open(os.path.join(ROOT, dep['cmake_file']), encoding='utf-8') as f:
-                text = f.read()
-            if dep['url'] not in text or ('SHA256=' + dep['sha256']) not in text:
-                raise KitError('%s no longer pins %s (SHA-256 %s): update DEPS' % (dep['cmake_file'], dep['url'],
-                                                                                  dep['sha256']))
+            if 'cmake_file' in dep:
+                with open(os.path.join(ROOT, dep['cmake_file']), encoding='utf-8') as f:
+                    text = f.read()
+                if dep['url'] not in text or ('SHA256=' + dep['sha256']) not in text:
+                    raise KitError('%s no longer pins %s (SHA-256 %s): update DEPS' % (dep['cmake_file'], dep['url'],
+                                                                                      dep['sha256']))
             archive = download(dep, self.downloads)
             dst = os.path.join(dst_root, name + '-src')
             rmtree(dst)
@@ -656,7 +666,7 @@ class Kit:
                 shutil.copy2(os.path.join(dst, n), lic)
             size, nfiles = dir_size(dst)
             info[name] = {'version': dep['version'], 'url': dep['url'], 'sha256': dep['sha256'],
-                          'pinned_by': dep['cmake_file'], 'license': dep['license'],
+                          'pinned_by': dep.get('cmake_file', 'tools/make_build_kit.py'), 'license': dep['license'],
                           'left_out': DEP_PRUNE.get(name, []), 'bytes': size, 'files': nfiles}
             log('  %s %s (%.1f MB)' % (name, dep['version'], size / 1e6))
         self.part('deps', info)
@@ -1097,6 +1107,7 @@ def main():
     ap.add_argument('--downloads', help='where the FFmpeg and Python downloads are kept (default: next to --out)')
     ap.add_argument('--work', help='scratch folder for the FFmpeg build and the archives (default: next to --out)')
     ap.add_argument('--only', choices=STEPS, action='append', help='run only these steps')
+    ap.add_argument('--linux', action='store_true', help='the deps step for the Linux release: zlib\'s source too')
     ap.add_argument('--zip', help='also write the kit as this .zip')
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 4)
     ap.add_argument('--install-packages', action='store_true', help='only install the pinned MSYS2 packages '
