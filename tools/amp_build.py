@@ -944,6 +944,32 @@ def ninja_percent(line):
     return None
 
 
+def free_memory_mb(proc='/proc/meminfo', cgroup='/sys/fs/cgroup/memory.max'):
+    """The memory Linux can give now, or the container's limit when that is lower; None when unknown."""
+    try:
+        with open(proc, encoding='ascii') as f:
+            free = int(re.search(r'^MemAvailable:\s*(\d+) kB', f.read(), re.M).group(1)) // 1024
+    except (OSError, AttributeError):
+        return None
+    try:
+        with open(cgroup, encoding='ascii') as f:
+            free = min(free, int(f.read()) // (1024 * 1024))
+    except (OSError, ValueError):  # no container, or "max": no limit
+        pass
+    return free
+
+
+# One of the game's recompiled files takes GCC up to 472 MB (measured with the AppImage's GCC 15.3).
+MB_PER_JOB = 700
+
+
+def default_jobs():
+    """A compiler per CPU thread; on Linux no more than the free memory holds, else they only swap."""
+    jobs = os.cpu_count() or 4
+    free = free_memory_mb() if sys.platform.startswith('linux') else None
+    return jobs if free is None else max(1, min(jobs, free // MB_PER_JOB))
+
+
 def check_disc(path):
     """--check: the verify step alone, for a launcher checking the image the player picked."""
     b = Build.__new__(Build)
@@ -978,7 +1004,8 @@ def main():
     ap.add_argument('--build-type', default='Release', choices=['Release', 'RelWithDebInfo', 'Debug'])
     ap.add_argument('--debug-info', choices=['yes', 'no'], help='debug information in the game (default: no with '
                     'the build kit, a player build; yes without it)')
-    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 4)
+    ap.add_argument('--jobs', type=int, default=default_jobs(), help='compilers at once (default: one per CPU '
+                    'thread, on Linux fewer when the free memory is short)')
     ap.add_argument('--redo', choices=STEPS, help='run this step and the ones after it again')
     ap.add_argument('--stop-after', choices=STEPS, help='stop once this step is done')
     ap.add_argument('--progress-lines', action='store_true', help='also print "progress <0 to 1> <text>" lines, for '

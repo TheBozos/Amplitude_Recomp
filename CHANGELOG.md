@@ -15,6 +15,7 @@ An AppImage for the Steam Deck, and updates that rebuild the game.
 - On a Steam Deck, the plain Linux archive now says to use the AppImage, instead of naming packages SteamOS cannot install.
 
 ### Fixed
+- On Linux, preparing the game no longer starts more compilers than the free memory holds: a PC with many CPU threads and little memory could slow to a crawl.
 - After an update, the game could still be the previous version's: Amplitude Launcher's Play started the game built before the
   update until you pressed Rebuild now, and RecompLauncher did not build it again at all, so the update's fixes
   were missing. Play now builds the game again first (only what changed), and RecompLauncher rebuilds it after each

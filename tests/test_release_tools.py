@@ -359,6 +359,26 @@ class LinuxBuildTests(unittest.TestCase):
             self.assertIn('-DFETCHCONTENT_SOURCE_DIR_ZLIB=' + str(kit / 'deps/zlib-src'), build.fetch_args())
 
 
+class JobsTests(unittest.TestCase):
+    def test_free_memory_is_the_lower_of_the_machine_and_the_container(self):
+        with tempfile.TemporaryDirectory() as folder:
+            proc, cgroup = Path(folder) / 'meminfo', Path(folder) / 'memory.max'
+            proc.write_text('MemTotal: 16000000 kB\nMemAvailable:   10240000 kB\n')
+            self.assertEqual(amp_build.free_memory_mb(proc, cgroup), 10000)
+            cgroup.write_text('max\n')
+            self.assertEqual(amp_build.free_memory_mb(proc, cgroup), 10000)
+            cgroup.write_text('6442450944\n')
+            self.assertEqual(amp_build.free_memory_mb(proc, cgroup), 6144)
+            self.assertIsNone(amp_build.free_memory_mb(Path(folder) / 'none', cgroup))
+
+    def test_compilers_fit_in_the_free_memory_on_linux_only(self):
+        for platform, free, jobs in (('linux', 6144, 8), ('linux', 60000, 16), ('linux', 300, 1), ('linux', None, 16),
+                                     ('win32', 300, 16)):
+            with patch.object(amp_build.sys, 'platform', platform), patch.object(amp_build.os, 'cpu_count', lambda: 16), \
+                    patch.object(amp_build, 'free_memory_mb', lambda free=free: free):
+                self.assertEqual(amp_build.default_jobs(), jobs, (platform, free))
+
+
 class AppImageTests(unittest.TestCase):
     def test_settings_name_what_the_linux_release_has_and_a_released_tool(self):
         port = json.loads((ROOT / 'tools/appimage.json').read_text(encoding='utf-8'))
